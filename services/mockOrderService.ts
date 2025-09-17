@@ -98,6 +98,13 @@ export const updateOrder = (id: string, updates: Partial<ServiceOrder>, user: Us
     return Promise.resolve(undefined);
 };
 
+export const deleteOrder = (id: string): Promise<void> => {
+    const allOrders = getStoredOrders();
+    const updatedOrdersList = allOrders.filter(o => o.id !== id);
+    saveStoredOrders(updatedOrdersList);
+    return Promise.resolve();
+};
+
 export const setAllOrders = (orders: ServiceOrder[]): Promise<void> => {
     saveStoredOrders(orders);
     return Promise.resolve();

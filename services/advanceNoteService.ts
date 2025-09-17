@@ -33,7 +33,7 @@ export const createAdvanceNote = (noteData: Omit<AdvanceNote, 'id' | 'history' |
         .map(idNum => parseInt(idNum || '0', 10))
         .filter(idNum => !isNaN(idNum));
     const maxId = existingIds.length > 0 ? Math.max(...existingIds) : 0;
-    const newIdNumber = maxId + 1;
+    const newIdNumber = Math.max(maxId + 1, 300);
     
     const newNote: AdvanceNote = {
         ...noteData,

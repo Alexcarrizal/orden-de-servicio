@@ -4,7 +4,7 @@ import { Card } from './common/Card';
 import { DEVICE_TYPES, ORDER_STATUSES, STATUS_COLORS, FREQUENT_CLIENT_VISITS } from '../constants';
 import { generateOrderPdf, generateDeliveryNotePdf } from '../services/pdfService';
 import { Spinner } from './common/Spinner';
-import { ArrowLeftIcon, CheckCircleIcon, XCircleIcon, PrinterIcon, DocumentCheckIcon, WhatsAppIcon, StarIcon, TagIcon } from './common/Icons';
+import { ArrowLeftIcon, CheckCircleIcon, XCircleIcon, PrinterIcon, DocumentCheckIcon, WhatsAppIcon, StarIcon, TagIcon, TrashIcon } from './common/Icons';
 import { AppStateContext } from '../App';
 import { AddRepairToOrderModal } from './repairs/AddRepairToOrderModal';
 
@@ -12,6 +12,7 @@ interface OrderDetailProps {
   order: ServiceOrderWithClient | null;
   onClose: () => void;
   onSave: (order: ServiceOrderWithClient, user: UserRole) => void;
+  onDelete: (id: string) => void;
   currentRole: UserRole;
   isSaving: boolean;
 }
@@ -49,7 +50,7 @@ const capitalizeFirstLetter = (str: string) => {
     return str.charAt(0).toUpperCase() + str.slice(1);
 };
 
-export const OrderDetail: React.FC<OrderDetailProps> = ({ order, onClose, onSave, currentRole, isSaving }) => {
+export const OrderDetail: React.FC<OrderDetailProps> = ({ order, onClose, onSave, onDelete, currentRole, isSaving }) => {
     const context = useContext(AppStateContext);
     const isNewOrder = order === null;
 
@@ -244,6 +245,12 @@ export const OrderDetail: React.FC<OrderDetailProps> = ({ order, onClose, onSave
         const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     };
+    
+    const handleDelete = () => {
+        if (order && window.confirm(`¿Estás seguro de que quieres eliminar la orden ${order.id}? Esta acción no se puede deshacer y es permanente.`)) {
+            onDelete(order.id);
+        }
+    };
 
     const isReadOnly = (field: 'diagnosis' | 'costs' | 'status') => {
         if (currentRole === UserRole.Admin) return false;
@@ -254,7 +261,7 @@ export const OrderDetail: React.FC<OrderDetailProps> = ({ order, onClose, onSave
         return true;
     };
     
-    const canEditClientInfo = currentRole !== UserRole.Technician || isNewOrder;
+    const canEditClientInfo = true;
     const canPrintDeliveryNote = !isNewOrder && ([OrderStatus.Repaired, OrderStatus.Delivered, OrderStatus.NotRepaired].includes(status));
     const canNotifyOnWhatsApp = !isNewOrder && status === OrderStatus.Repaired && client.phone.trim() !== '';
     
@@ -467,42 +474,57 @@ export const OrderDetail: React.FC<OrderDetailProps> = ({ order, onClose, onSave
                         </FormSection>
                     )}
 
-                    <div className="mt-8 pt-5 border-t border-slate-200 dark:border-slate-700 flex flex-wrap justify-end items-center gap-3">
-                        <button type="button" onClick={onClose} className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600">
-                            <XCircleIcon className="h-5 w-5 mr-2"/>
-                            Cancelar
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handlePrint}
-                            disabled={isNewOrder || isSaving}
-                            className="flex items-center justify-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600 dark:disabled:opacity-50"
-                        >
-                            <PrinterIcon className="h-5 w-5 mr-2"/>
-                            Imprimir Orden
-                        </button>
-                         <button
-                            type="button"
-                            onClick={handlePrintDeliveryNote}
-                            disabled={!canPrintDeliveryNote || isSaving}
-                            className="flex items-center justify-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600 dark:disabled:opacity-50"
-                        >
-                            <DocumentCheckIcon className="h-5 w-5 mr-2"/>
-                            Nota de Entrega
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleWhatsAppNotification}
-                            disabled={!canNotifyOnWhatsApp || isSaving}
-                            className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            <WhatsAppIcon className="h-5 w-5 mr-2"/>
-                            Notificar WhatsApp
-                        </button>
-                        <button type="submit" disabled={isSaving} className="flex items-center justify-center w-40 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
-                            {isSaving ? <Spinner /> : <CheckCircleIcon className="h-5 w-5 mr-2"/>}
-                            {isSaving ? 'Guardando...' : (isNewOrder ? 'Crear Orden' : 'Guardar Cambios')}
-                        </button>
+                    <div className="mt-8 pt-5 border-t border-slate-200 dark:border-slate-700 flex flex-wrap justify-between items-center gap-3">
+                        <div>
+                            {!isNewOrder && currentRole === UserRole.Admin && (
+                                <button
+                                    type="button"
+                                    onClick={handleDelete}
+                                    disabled={isSaving}
+                                    className="flex items-center px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 rounded-md shadow-sm disabled:opacity-50 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
+                                >
+                                    <TrashIcon className="h-5 w-5 mr-2" />
+                                    Eliminar Orden
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap justify-end items-center gap-3">
+                            <button type="button" onClick={onClose} className="flex items-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600">
+                                <XCircleIcon className="h-5 w-5 mr-2"/>
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handlePrint}
+                                disabled={isNewOrder || isSaving}
+                                className="flex items-center justify-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600 dark:disabled:opacity-50"
+                            >
+                                <PrinterIcon className="h-5 w-5 mr-2"/>
+                                Imprimir Orden
+                            </button>
+                             <button
+                                type="button"
+                                onClick={handlePrintDeliveryNote}
+                                disabled={!canPrintDeliveryNote || isSaving}
+                                className="flex items-center justify-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-600 dark:disabled:opacity-50"
+                            >
+                                <DocumentCheckIcon className="h-5 w-5 mr-2"/>
+                                Nota de Entrega
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleWhatsAppNotification}
+                                disabled={!canNotifyOnWhatsApp || isSaving}
+                                className="flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <WhatsAppIcon className="h-5 w-5 mr-2"/>
+                                Notificar WhatsApp
+                            </button>
+                            <button type="submit" disabled={isSaving} className="flex items-center justify-center w-40 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
+                                {isSaving ? <Spinner /> : <CheckCircleIcon className="h-5 w-5 mr-2"/>}
+                                {isSaving ? 'Guardando...' : (isNewOrder ? 'Crear Orden' : 'Guardar Cambios')}
+                            </button>
+                        </div>
                     </div>
                 </form>
             </Card>

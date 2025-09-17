@@ -4,7 +4,7 @@ import { Header } from './components/Header';
 import { Dashboard } from './components/Dashboard';
 import { OrderList } from './components/OrderList';
 import { OrderDetail } from './components/OrderDetail';
-import { getOrders, createOrder, updateOrder, setAllOrders } from './services/mockOrderService';
+import { getOrders, createOrder, updateOrder, deleteOrder, setAllOrders } from './services/mockOrderService';
 import { getClients, createClient, updateClient, setAllClients } from './services/clientService';
 import { getWorkshopSettings, saveWorkshopSettings as saveSettings, checkPin, savePin } from './services/settingsService';
 import { getRepairs, createRepair, updateRepair, deleteRepair, setAllRepairs } from './services/repairService';
@@ -187,6 +187,12 @@ const App: React.FC = () => {
     
         await fetchData();
         setIsSaving(false);
+        setCurrentView('order-list');
+    };
+    
+    const handleDeleteOrder = async (id: string) => {
+        await deleteOrder(id);
+        await fetchData();
         setCurrentView('order-list');
     };
 
@@ -376,7 +382,8 @@ const App: React.FC = () => {
                     key={selectedOrderId || 'new-order'}
                     order={selectedOrderId ? selectedOrder! : null}
                     onClose={handleCloseDetail} 
-                    onSave={handleSaveOrder} 
+                    onSave={handleSaveOrder}
+                    onDelete={handleDeleteOrder}
                     currentRole={currentRole}
                     isSaving={isSaving}
                 />;
