@@ -1,0 +1,6 @@
+{
+  "name": "Orden de servicio  Pc Forever",
+  "description": "Aplicación para gestionar órdenes de servicio, clientes y configuraciones de un taller. Permite la creación, seguimiento y actualización de órdenes, con roles para administradores, técnicos y recepcionistas, y sugerencias de diagnóstico impulsadas por IA.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}
